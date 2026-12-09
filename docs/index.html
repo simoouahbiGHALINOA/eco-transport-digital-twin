@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a2a">
+  <meta name="description" content="Explore a deterministic passenger transport digital twin with route, fleet capacity, demand and incident scenarios.">
+  <title>ECO Transport Digital Twin</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #f2f6f2;
+      color: #172e2b;
+      --green: #176b53;
+      --line: #d7e3dc;
+      --muted: #58706a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #102a2a; color: #f7fbf8; padding: 3.5rem max(1.25rem, calc((100% - 1080px) / 2)); }
+    header p { color: #c4d8d0; max-width: 650px; line-height: 1.65; }
+    h1 { margin: .4rem 0; font-size: clamp(2.2rem, 6vw, 4.1rem); letter-spacing: -.05em; }
+    .eyebrow { color: #9de0c2; font-weight: 700; text-transform: uppercase; letter-spacing: .13em; font-size: .75rem; }
+    main { max-width: 1080px; margin: auto; padding: 2rem 1.25rem 4rem; }
+    h2 { font-size: 1.25rem; margin-top: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+    .card, .panel { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 1.2rem; }
+    .card strong { display: block; font-size: 1.5rem; color: var(--green); margin: .2rem 0; }
+    .muted { color: var(--muted); line-height: 1.55; }
+    .route { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin: 1rem 0; }
+    .stop { background: #e5f3ec; border: 1px solid #c6e4d4; border-radius: 999px; padding: .5rem .85rem; font-weight: 650; }
+    .arrow { color: var(--green); font-weight: 800; }
+    .panel { margin-top: 1.2rem; }
+    button { border: 0; border-radius: 8px; background: var(--green); color: white; padding: .7rem 1rem; font: inherit; font-weight: 700; cursor: pointer; }
+    button:hover { background: #10563f; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #e4a834; outline-offset: 3px; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 130px; background: #102a2a; color: #d8f6e5; border-radius: 10px; padding: 1rem; line-height: 1.55; }
+    code { color: #15583f; }
+    footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1.25rem; color: var(--muted); }
+    footer a { color: var(--green); font-weight: 650; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">ECO-SYS · Transport planning</div>
+    <h1>A small, replayable transport twin.</h1>
+    <p>Model a fixed transit loop, move a capacity-limited fleet, and replay demand and service incidents one deterministic step at a time.</p>
+  </header>
+  <main>
+    <section aria-labelledby="network-title">
+      <h2 id="network-title">Seeded network</h2>
+      <div class="route" aria-label="Directed loop route">
+        <span class="stop">Central Depot</span><span class="arrow" aria-hidden="true">→</span>
+        <span class="stop">North Exchange</span><span class="arrow" aria-hidden="true">→</span>
+        <span class="stop">Market Square</span><span class="arrow" aria-hidden="true">→</span>
+        <span class="stop">South Campus</span><span class="arrow" aria-hidden="true">→</span>
+        <span class="stop">Central Depot</span>
+      </div>
+      <div class="grid">
+        <article class="card"><span class="muted">Fleet</span><strong>2 buses</strong><span class="muted">Capacities of 18 and 12 passengers</span></article>
+        <article class="card"><span class="muted">Service</span><strong>One edge / step</strong><span class="muted">Alight first, then board up to free capacity</span></article>
+        <article class="card"><span class="muted">Scenarios</span><strong>Up to 100 steps</strong><span class="muted">Replay demand, outages, closures, and surges</span></article>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="demo-title">
+      <h2 id="demo-title">Try a deterministic scenario</h2>
+      <p class="muted">A group of 25 boards at North Exchange, roadworks temporarily close the next edge, then the closure is resolved. This runs the same model module used by the API.</p>
+      <button id="run-demo" type="button">Run 3-step scenario</button>
+      <pre id="output" aria-live="polite">Ready. Run the scenario to inspect step-by-step fleet state.</pre>
+    </section>
+    <section class="panel" aria-labelledby="api-title">
+      <h2 id="api-title">Run the API locally</h2>
+      <p class="muted">Requires Node.js 20+. Start the server with <code>npm start</code>, then read <code>GET /api/twin</code> or post demand and incidents to <code>/api/twin/step</code>. Scenario requests use <code>POST /api/twin/run</code>.</p>
+    </section>
+    <footer>
+      <a href="https://github.com/simoouahbighalinoa/eco-transport-digital-twin">Source repository</a>
+      · <a href="https://github.com/simoouahbighalinoa/eco-transport-digital-twin/blob/main/docs/architecture.md">Architecture</a>
+      · Deterministic planning/demo model; not a live dispatch system.
+    </footer>
+  </main>
+  <script type="module">
+    import { createInitialState, runScenario } from "./src/model.mjs";
+
+    const output = document.querySelector("#output");
+    document.querySelector("#run-demo").addEventListener("click", () => {
+      const state = runScenario(createInitialState(), [
+        { demand: [{ origin: "north", destination: "market", count: 25 }] },
+        { incidentActions: [{ action: "activate", incident: { id: "roadworks", type: "edge_closure", target: "north-loop:north>market" } }] },
+        { incidentActions: [{ action: "resolve", id: "roadworks" }] },
+      ]);
+      output.textContent = state.history.map((step) => (
+        `Step ${step.step}: moved ${step.moved.map(({ vehicleId, from, to }) => `${vehicleId} ${from}→${to}`).join(", ") || "none"}`
+        + `${step.delayed.length ? `; delayed ${step.delayed.map(({ vehicleId, reason }) => `${vehicleId} (${reason})`).join(", ")}` : ""}`
+        + `; boarded ${step.boarded}; alighted ${step.alighted}; waiting ${step.waiting}; onboard ${step.onboard}`
+      )).join("\n");
+    });
+  </script>
+</body>
+</html>

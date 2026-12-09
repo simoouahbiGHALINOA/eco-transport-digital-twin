@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   advanceStep,
   createInitialState,
@@ -140,7 +141,7 @@ export function createApp({ store = fileStore } = {}) {
   });
 }
 
-if (process.argv[1] && import.meta.url === `file://${process.argv[1].replace(/\\/g, "/")}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   createApp().listen(port, "127.0.0.1", () => {
     console.log(`eco-transport-digital-twin listening on http://127.0.0.1:${port}`);
   });

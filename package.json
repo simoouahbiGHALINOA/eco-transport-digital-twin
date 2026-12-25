@@ -1,5 +1,5 @@
 {
-  "name": "eco-transport-digital-twin",
+  "name": "@eco/transport-digital-twin",
   "version": "1.0.0",
   "private": true,
   "type": "module",
